@@ -13,3 +13,6 @@ keystore.properties
 .env
 .env.*
 !*.example
+# Configuración de Firebase del proyecto (contiene la clave de API de Firebase); se descarga desde Firebase Console.
+google-services.json
+.clasprc.json

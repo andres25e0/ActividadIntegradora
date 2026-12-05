@@ -26,9 +26,11 @@ class ApuntesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!Sesion.exigir(this)) return
         setContentView(R.layout.activity_apuntes)
-        val apiKey = BuildConfig.OPENAI_API_KEY
-        api = OpenAIAPI(apiKey)
+        respetarBarrasDelSistema()
+        // Las consultas pasan por el intermediario; la clave de OpenAI no se incluye en el APK.
+        api = OpenAIAPI(BuildConfig.API_URL)
 
         etApunte = findViewById(R.id.etApunte)
         btnResumen = findViewById(R.id.btnResumen)

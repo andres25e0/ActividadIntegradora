@@ -96,6 +96,16 @@
         app:cornerRadius="4dp" />
 
     <Button
+        android:id="@+id/btnFavoritos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Ver Mis Apuntes Guardados"
+        android:textColor="@color/texto"
+        app:backgroundTint="@color/rosa"
+        app:cornerRadius="4dp" />
+
+    <Button
         android:id="@+id/btnSalir"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

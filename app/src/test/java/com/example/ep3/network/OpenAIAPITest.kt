@@ -9,7 +9,7 @@ import org.junit.Test
 import java.util.concurrent.TimeUnit
 
 class OpenAIAPITest {
-    private val completed = """{"id":"resp_local","status":"completed","output":[
+    private val completed = """{"id":"resp_local","status":"completed","http":200,"output":[
         {"type":"reasoning","summary":[]},
         {"type":"message","role":"assistant","status":"completed","content":[
             {"type":"output_text","text":"Primero"},{"type":"output_text","text":"Segundo"}]},
@@ -19,30 +19,37 @@ class OpenAIAPITest {
     private fun localResponse(body: String, http: Int = 200): ResultadoIA =
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setResponseCode(http).setBody(body))
-            val api = OpenAIAPI("local-test", OpenAIAPI.crearServicio(server.url("/v1/").toString()))
+            val api = OpenAIAPI(OpenAIAPI.crearServicio(server.url("/macros/s/prueba/").toString()))
             runBlocking { api.consultar("Tema de prueba") }
         }
 
-    @Test fun retrofitSerializesRequestAndCollectsAllOutputText() {
+    @Test fun retrofitSendsOnlyTheTextAndCollectsAllOutputText() {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody(completed))
-            val api = OpenAIAPI("local-test", OpenAIAPI.crearServicio(server.url("/v1/").toString()))
+            val api = OpenAIAPI(OpenAIAPI.crearServicio(server.url("/macros/s/prueba/").toString()))
             val result = runBlocking { api.consultar("Tema \"citado\"\nInformática") }
             assertEquals("Primero\n\nSegundo\n\nTercero", (result as ResultadoIA.Exito).texto)
             assertEquals("resp_local", result.responseId)
             val request = server.takeRequest(2, TimeUnit.SECONDS)!!
             assertEquals("POST", request.method)
-            assertEquals("/v1/responses", request.path)
-            assertEquals("Bearer local-test", request.getHeader("Authorization"))
+            assertEquals("/macros/s/prueba/exec", request.path)
+            // La app nunca envía una clave de OpenAI: la agrega el intermediario.
+            assertNull(request.getHeader("Authorization"))
             assertTrue(request.getHeader("Content-Type")!!.startsWith("application/json"))
             val json = JsonParser.parseString(request.body.readUtf8()).asJsonObject
-            assertEquals("gpt-6-luna", json["model"].asString)
+            assertEquals(setOf("input"), json.keySet())
             assertEquals("Tema \"citado\"\nInformática", json["input"].asString)
-            assertEquals("none", json["reasoning"].asJsonObject["effort"].asString)
-            assertEquals(1200, json["max_output_tokens"].asInt)
-            assertFalse(json["store"].asBoolean)
-            assertFalse(json.has("tools"))
-            assertEquals("Eres el asistente escolar de TuStudio. Responde en español, con claridad y extensión moderada, como máximo 350 palabras. Usa texto sencillo.", json["instructions"].asString)
+        }
+    }
+
+    @Test fun followsAppsScriptRedirect() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", server.url("/echo?user_content_key=abc")))
+            server.enqueue(MockResponse().setBody(completed))
+            val api = OpenAIAPI(OpenAIAPI.crearServicio(server.url("/macros/s/prueba/").toString()))
+            assertTrue(runBlocking { api.consultar("tema") } is ResultadoIA.Exito)
+            assertEquals("POST", server.takeRequest().method)
+            assertEquals("GET", server.takeRequest().method)
         }
     }
 
@@ -62,6 +69,14 @@ class OpenAIAPITest {
         }
     }
 
+    @Test fun mapsOpenAIStatusReportedByTheProxy() {
+        for (http in listOf(400, 401, 403, 404, 429, 500, 503)) {
+            val result = localResponse("""{"error":{"code":"test_error","message":"private-value"},"http":$http}""") as ResultadoIA.Error
+            assertEquals(http, result.http)
+            assertFalse(result.mensaje.contains("private-value"))
+        }
+    }
+
     @Test fun preservesHttpErrorsAndHidesProviderSecrets() {
         for (http in listOf(400, 401, 403, 404, 429, 500, 503)) {
             val result = localResponse("""{"error":{"code":"test_error","message":"private-value"}}""", http) as ResultadoIA.Error
@@ -72,8 +87,8 @@ class OpenAIAPITest {
     }
 
     @Test fun distinguishesQuotaFromRateLimit() {
-        val quota = localResponse("""{"error":{"code":"insufficient_quota"}}""", 429) as ResultadoIA.Error
-        val rate = localResponse("""{"error":{"code":"rate_limit_exceeded"}}""", 429) as ResultadoIA.Error
+        val quota = localResponse("""{"error":{"code":"insufficient_quota"},"http":429}""") as ResultadoIA.Error
+        val rate = localResponse("""{"error":{"code":"rate_limit_exceeded"},"http":429}""") as ResultadoIA.Error
         assertTrue(quota.mensaje.contains("créditos"))
         assertTrue(rate.mensaje.contains("Espera"))
     }
@@ -83,11 +98,20 @@ class OpenAIAPITest {
         assertTrue(localResponse(completed.replace("Primero", "Error de medición")) is ResultadoIA.Exito)
     }
 
-    @Test fun missingKeyNeverSendsRequest() {
+    @Test fun removesMarkdownSymbolsFromTheAnswer() {
+        assertEquals(
+            "Evaporación: el agua sube.\nConceptos clave\n- Lluvia",
+            OpenAIAPI.limpiarMarkdown("**Evaporación:** el agua sube.\n## Conceptos clave\n- Lluvia")
+        )
+    }
+
+    @Test fun missingUrlNeverSendsRequest() {
         MockWebServer().use { server ->
-            val api = OpenAIAPI("", OpenAIAPI.crearServicio(server.url("/v1/").toString()))
+            val api = OpenAIAPI("")
             assertTrue(runBlocking { api.consultar("tema") } is ResultadoIA.Error)
             assertEquals(0, server.requestCount)
         }
+        assertFalse(OpenAIAPI.urlValida("http://inseguro.example/"))
+        assertTrue(OpenAIAPI.urlValida("https://script.google.com/macros/s/abc/"))
     }
 }

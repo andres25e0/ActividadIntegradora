@@ -6,20 +6,16 @@ import kotlinx.coroutines.withContext
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.google.gson.stream.MalformedJsonException
-import com.example.ep3.modelo.OpenAIRequest
-import com.example.ep3.modelo.OpenAIReasoning
 import com.example.ep3.modelo.OpenAIResponse
 import com.example.ep3.modelo.OpenAIError
+import com.example.ep3.modelo.SolicitudIA
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 import java.io.EOFException
-
 import java.io.IOException
-
 import java.net.SocketTimeoutException
-
 import java.net.UnknownHostException
 import kotlin.coroutines.coroutineContext
 
@@ -27,18 +23,23 @@ sealed interface ResultadoIA {
     data class Exito(val texto: String, val responseId: String) : ResultadoIA
     data class Error(val mensaje: String, val http: Int? = null, val codigo: String = "") : ResultadoIA
 }
-class OpenAIAPI(private val apiKey: String, private val service: OpenAIService = crearServicio()) {
+
+// La clave de OpenAI no está en la app: vive en el intermediario de Google Apps Script.
+class OpenAIAPI(private val service: OpenAIService?) {
+
+    constructor(urlBase: String) : this(if (urlValida(urlBase)) crearServicio(urlBase) else null)
+
     suspend fun consultar(prompt: String): ResultadoIA = withContext(Dispatchers.IO) {
-        if (apiKey.isBlank() || apiKey.startsWith("key_") || apiKey == "TU_API_KEY_AQUI") {
-            return@withContext ResultadoIA.Error("Configura la clave secreta OPENAI_API_KEY en local.properties y recompila. El Tracking ID no es una clave secreta.")
-        }
+        val servicio = service
+            ?: return@withContext ResultadoIA.Error("Configura TUSTUDIO_API_URL en local.properties y recompila.")
 
         try {
             coroutineContext.ensureActive()
-            val response = service.crearRespuesta("Bearer ${apiKey.trim()}", crearSolicitud(prompt))
+            val response = servicio.crearRespuesta(SolicitudIA(prompt))
             coroutineContext.ensureActive()
             if (response.isSuccessful) {
-                procesarRespuesta(response.code(), response.body())
+                val body = response.body()
+                procesarRespuesta(body?.http ?: response.code(), body)
             } else {
                 val body = response.errorBody()?.use { it.string() }.orEmpty()
                 val error = try { gson.fromJson(body, OpenAIResponse::class.java)?.error }
@@ -54,25 +55,25 @@ class OpenAIAPI(private val apiKey: String, private val service: OpenAIService =
         } catch (_: SocketTimeoutException) {
             ResultadoIA.Error("Se agotó el tiempo de espera. Intenta de nuevo más tarde.")
         } catch (_: UnknownHostException) {
-            ResultadoIA.Error("No se pudo encontrar OpenAI. Comprueba tu conexión a Internet.")
+            ResultadoIA.Error("No se pudo encontrar el servicio de IA. Comprueba tu conexión a Internet.")
         } catch (_: IOException) {
-            ResultadoIA.Error("No se pudo conectar con OpenAI. Revisa Internet e inténtalo de nuevo.")
+            ResultadoIA.Error("No se pudo conectar con el servicio de IA. Revisa Internet e inténtalo de nuevo.")
         }
     }
 
     companion object {
-        const val ENDPOINT = "https://api.openai.com/v1/responses"
-        const val MODEL = "gpt-6-luna"
-
         private val gson = Gson()
 
-        fun crearServicio(baseUrl: String = "https://api.openai.com/v1/"): OpenAIService {
+        fun urlValida(url: String) = url.startsWith("https://") && url.endsWith("/")
+
+        fun crearServicio(baseUrl: String): OpenAIService {
             val client = OkHttpClient.Builder()
                 .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
+                .readTimeout(90, TimeUnit.SECONDS)
                 .writeTimeout(60, TimeUnit.SECONDS)
-                .followRedirects(false)
-                .followSslRedirects(false)
+                // Apps Script responde con una redirección 302 hacia script.googleusercontent.com.
+                .followRedirects(true)
+                .followSslRedirects(true)
                 .retryOnConnectionFailure(false)
                 .build()
             return Retrofit.Builder()
@@ -83,16 +84,7 @@ class OpenAIAPI(private val apiKey: String, private val service: OpenAIService =
                 .create(OpenAIService::class.java)
         }
 
-        fun crearSolicitud(prompt: String) = OpenAIRequest(
-            model = MODEL,
-            instructions = "Eres el asistente escolar de TuStudio. Responde en español, con claridad y extensión moderada, como máximo 350 palabras. Usa texto sencillo.",
-            input = prompt,
-            reasoning = OpenAIReasoning("none"),
-            maxOutputTokens = 1200,
-            store = false
-        )
-
-        private fun jsonInvalido() = ResultadoIA.Error("OpenAI devolvió JSON inválido.", 200, "invalid_json")
+        private fun jsonInvalido() = ResultadoIA.Error("El servicio de IA devolvió una respuesta inválida.", 200, "invalid_json")
 
         fun procesarRespuesta(http: Int, response: OpenAIResponse?): ResultadoIA {
             if (http !in 200..299 || response?.error != null) return errorHttp(http, response?.error)
@@ -114,8 +106,13 @@ class OpenAIAPI(private val apiKey: String, private val service: OpenAIService =
                 }
             }
             if (texts.isEmpty()) return ResultadoIA.Error("OpenAI respondió sin texto útil.", http, "empty_output")
-            return ResultadoIA.Exito(texts.joinToString("\n\n"), response.id.orEmpty())
+            return ResultadoIA.Exito(limpiarMarkdown(texts.joinToString("\n\n")), response.id.orEmpty())
         }
+
+        // El modelo a veces usa Markdown (**negritas** o # títulos); en un TextView se verían los símbolos.
+        fun limpiarMarkdown(texto: String): String = texto
+            .replace("**", "")
+            .replace(Regex("(?m)^#{1,6}\\s+"), "")
 
         private fun errorHttp(http: Int, error: OpenAIError?): ResultadoIA.Error {
             val code = error?.code.orEmpty()
@@ -125,14 +122,14 @@ class OpenAIAPI(private val apiKey: String, private val service: OpenAIService =
                 code == "billing_hard_limit_reached" || message.contains("current quota") ||
                 message.contains("billing") || message.contains("credit balance")
             val explanation = when (http) {
-                400 -> "Solicitud inválida. Revisa el modelo y los parámetros configurados."
-                401 -> "Autenticación fallida. Revisa la clave secreta de OpenAI y su vigencia."
+                400 -> "Solicitud inválida. Revisa el texto enviado."
+                401 -> "Autenticación fallida. Revisa la clave secreta de OpenAI configurada en el intermediario."
                 403 -> "Permisos insuficientes. Revisa el acceso de tu proyecto y organización."
-                404 -> "Modelo o recurso no encontrado. Comprueba el acceso a $MODEL."
+                404 -> "Modelo o recurso no encontrado. Revisa el modelo configurado en el intermediario."
                 429 -> if (quota) "Cuota o créditos insuficientes. Revisa la facturación de OpenAI API."
                     else "Límite de solicitudes alcanzado. Espera antes de volver a intentar."
-                500, 503 -> "Fallo temporal de OpenAI. Intenta de nuevo más tarde."
-                else -> "OpenAI no pudo completar la solicitud."
+                500, 503 -> "Fallo temporal del servicio de IA. Intenta de nuevo más tarde."
+                else -> "El servicio de IA no pudo completar la solicitud."
             }
             val safeCode = code.takeIf { it.matches(Regex("[a-z_]{1,64}")) }.orEmpty()
             return ResultadoIA.Error("$explanation (HTTP $http)" + if (safeCode.isNotEmpty()) " [$safeCode]" else "", http, safeCode)

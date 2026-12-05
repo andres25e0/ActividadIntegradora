@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -21,10 +22,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name="com.example.ep3.RegistroActivity" />
+        <activity android:name="com.example.ep3.RegistroActivity" android:exported="false" />
+        <!-- Pantallas protegidas: no se exportan y además comprueban la sesión al abrirse. -->
         <activity android:name="com.example.ep3.InicioActivity" android:exported="false" />
-        <activity android:name="com.example.ep3.ApuntesActivity" />
-        <activity android:name="com.example.ep3.DetalleApunteActivity" />
+        <activity android:name="com.example.ep3.ApuntesActivity" android:exported="false" />
+        <activity android:name="com.example.ep3.DetalleApunteActivity" android:exported="false" />
+        <activity android:name="com.example.ep3.FavoritosActivity" android:exported="false" />
     </application>
 
 </manifest>

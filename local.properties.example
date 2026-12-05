@@ -1,0 +1,6 @@
+# Copia este archivo como local.properties (no se sube al repositorio).
+sdk.dir=C\:\\Users\\TU_USUARIO\\AppData\\Local\\Android\\Sdk
+
+# URL de la aplicación web del intermediario de Google Apps Script (intermediario-openai/Code.gs).
+# Debe terminar en "/"; la app agrega "exec". No es un secreto: la clave de OpenAI vive en el intermediario.
+TUSTUDIO_API_URL=https://script.google.com/macros/s/ID_DE_LA_IMPLEMENTACION/

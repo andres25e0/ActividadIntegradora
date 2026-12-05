@@ -1,18 +1,17 @@
 package com.example.ep3.network
 
-import com.example.ep3.modelo.OpenAIRequest
 import com.example.ep3.modelo.OpenAIResponse
+import com.example.ep3.modelo.SolicitudIA
 import retrofit2.Response
 import retrofit2.http.Body
-import retrofit2.http.Header
 import retrofit2.http.Headers
 import retrofit2.http.POST
 
+// Llama al intermediario (Google Apps Script), que reenvía la consulta a la API Responses de OpenAI.
 interface OpenAIService {
     @Headers("Content-Type: application/json")
-    @POST("responses")
+    @POST("exec")
     suspend fun crearRespuesta(
-        @Header("Authorization") authorization: String,
-        @Body request: OpenAIRequest
+        @Body request: SolicitudIA
     ): Response<OpenAIResponse>
 }

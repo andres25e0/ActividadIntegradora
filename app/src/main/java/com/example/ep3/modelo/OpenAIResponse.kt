@@ -6,7 +6,9 @@ data class OpenAIResponse(
     @SerializedName("id") val id: String? = null,
     @SerializedName("status") val status: String? = null,
     @SerializedName("output") val output: List<OpenAIOutput?>? = null,
-    @SerializedName("error") val error: OpenAIError? = null
+    @SerializedName("error") val error: OpenAIError? = null,
+    // Código HTTP que OpenAI devolvió al intermediario (Apps Script siempre responde con HTTP 200).
+    @SerializedName("http") val http: Int? = null
 )
 
 data class OpenAIOutput(

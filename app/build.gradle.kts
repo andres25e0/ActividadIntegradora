@@ -2,15 +2,23 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.google.services)
 }
 
-val localProperties = Properties().apply {
-    val localPropertiesFile = rootProject.file("local.properties")
-    if (localPropertiesFile.exists()) {
-        localPropertiesFile.inputStream().use { load(it) }
+fun leerPropiedades(nombre: String) = Properties().apply {
+    val archivo = rootProject.file(nombre)
+    if (archivo.exists()) {
+        archivo.inputStream().use { load(it) }
     }
 }
-val openaiApiKey = localProperties.getProperty("OPENAI_API_KEY", "").trim()
+
+// local.properties y keystore.properties no se suben al repositorio (.gitignore).
+val localProperties = leerPropiedades("local.properties")
+val firmaProperties = leerPropiedades("keystore.properties")
+
+// URL del intermediario (Google Apps Script) que guarda la clave de OpenAI del lado del servidor.
+// No es un secreto: la clave de OpenAI nunca se incluye en el APK.
+val tustudioApiUrl = localProperties.getProperty("TUSTUDIO_API_URL", "").trim()
 fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\""
 
 android {
@@ -25,22 +33,31 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-        
-        buildConfigField("String", "OPENAI_API_KEY", "\"\"")
+
+        buildConfigField("String", "API_URL", quoted(tustudioApiUrl))
+    }
+
+    signingConfigs {
+        if (firmaProperties.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = file(firmaProperties.getProperty("storeFile"))
+                storePassword = firmaProperties.getProperty("storePassword")
+                keyAlias = firmaProperties.getProperty("keyAlias")
+                keyPassword = firmaProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
-        debug {
-            buildConfigField("String", "OPENAI_API_KEY", quoted(openaiApiKey))
-        }
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
-    
+
     buildFeatures {
         buildConfig = true
     }
@@ -52,9 +69,11 @@ android {
 }
 
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
-    implementation(libs.glide)
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver)
     implementation(libs.androidx.activity.ktx)
@@ -64,4 +83,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.google.id)
 }
