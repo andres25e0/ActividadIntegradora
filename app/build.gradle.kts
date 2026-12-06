@@ -51,9 +51,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
+            // La optimización con R8 de la plantilla cerraba la versión release al usar corrutinas
+            // (IllegalAccessError), por eso se desactiva.
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }
