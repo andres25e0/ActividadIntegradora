@@ -3,6 +3,7 @@ package com.example.ep3
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.edit
 import com.example.ep3.modelo.Cuenta
 import com.google.firebase.auth.FirebaseAuth
 
@@ -17,10 +18,10 @@ object Sesion {
     private const val CLAVE_PROVEEDOR = "proveedor"
 
     fun guardar(context: Context, usuario: String, proveedor: String) {
-        context.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE).edit()
-            .putString(CLAVE_USUARIO, usuario)
-            .putString(CLAVE_PROVEEDOR, proveedor)
-            .apply()
+        context.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE).edit {
+            putString(CLAVE_USUARIO, usuario)
+            putString(CLAVE_PROVEEDOR, proveedor)
+        }
     }
 
     // Devuelve el nombre del usuario o null si no hay una sesión válida.
@@ -47,7 +48,7 @@ object Sesion {
     }
 
     fun cerrar(context: Context) {
-        context.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE).edit { clear() }
         FirebaseAuth.getInstance().signOut()
     }
 

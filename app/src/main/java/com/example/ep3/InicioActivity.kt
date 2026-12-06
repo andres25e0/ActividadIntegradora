@@ -25,7 +25,7 @@ class InicioActivity : AppCompatActivity() {
         val btnAsistenteIA = findViewById<Button>(R.id.btnAsistenteIA)
         val btnFavoritos = findViewById<Button>(R.id.btnFavoritos)
 
-        txtSaludo.text = "¡Hola, ${Sesion.usuarioActivo(this)}!"
+        txtSaludo.text = getString(R.string.inicio_saludo, Sesion.usuarioActivo(this).orEmpty())
 
         btnAsistenteIA.setOnClickListener {
             startActivity(Intent(this, ApuntesActivity::class.java))

@@ -8,6 +8,7 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
@@ -23,7 +24,7 @@ class DetalleApunteActivity : AppCompatActivity() {
     private lateinit var datos: RespuestaIA
     private lateinit var btnFavorito: Button
 
-    // Android 13 o superior pide permiso para mostrar notificaciones; se guarde o no, el favorito se registra.
+    // Android 13 o superior pide permiso para mostrar notificaciones; se conceda o no, el favorito se guarda.
     private val pedirPermisoNotificaciones = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { guardarFavorito() }
@@ -37,9 +38,9 @@ class DetalleApunteActivity : AppCompatActivity() {
         val tipo = findViewById<TextView>(R.id.tvTipoConsulta)
         val resultado = findViewById<TextView>(R.id.tvResultadoFinal)
         btnFavorito = findViewById(R.id.btnFavorito)
-        val recibidos = IntentCompat.getSerializableExtra(intent, "DATOS_API", RespuestaIA::class.java)
+        val recibidos = IntentCompat.getSerializableExtra(intent, EXTRA_DATOS, RespuestaIA::class.java)
         if (recibidos == null || recibidos.resultadoGenerado.isBlank() || recibidos.textoOriginal.isBlank() || recibidos.tipoConsulta.isBlank()) {
-            resultado.text = "No hay una respuesta válida para mostrar."
+            resultado.setText(R.string.detalle_sin_respuesta)
             btnFavorito.isEnabled = false
             return
         }
@@ -48,7 +49,7 @@ class DetalleApunteActivity : AppCompatActivity() {
         resultado.text = contenido()
 
         guardado = savedInstanceState?.getBoolean("guardado") ?: false
-        if (guardado) marcarComoGuardado("¡Guardado!") else comprobarSiYaExiste()
+        if (guardado) marcarComoGuardado(R.string.detalle_guardado) else comprobarSiYaExiste()
 
         btnFavorito.setOnClickListener {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !NotificacionFavoritos.tienePermiso(this)) {
@@ -71,7 +72,7 @@ class DetalleApunteActivity : AppCompatActivity() {
             }
             if (existe) {
                 guardado = true
-                marcarComoGuardado("Ya está en favoritos")
+                marcarComoGuardado(R.string.detalle_ya_guardado)
             }
         }
     }
@@ -89,14 +90,14 @@ class DetalleApunteActivity : AppCompatActivity() {
             when (resultado) {
                 ResultadoFavorito.GUARDADO -> {
                     guardado = true
-                    marcarComoGuardado("¡Guardado!")
+                    marcarComoGuardado(R.string.detalle_guardado)
                     // La notificación solo aparece cuando se registra un favorito nuevo.
                     NotificacionFavoritos.mostrar(applicationContext, datos.textoOriginal)
                     Toast.makeText(this@DetalleApunteActivity, "Guardado en Favoritos correctamente", Toast.LENGTH_LONG).show()
                 }
                 ResultadoFavorito.DUPLICADO -> {
                     guardado = true
-                    marcarComoGuardado("Ya está en favoritos")
+                    marcarComoGuardado(R.string.detalle_ya_guardado)
                     Toast.makeText(this@DetalleApunteActivity, "Este resultado ya estaba en Favoritos", Toast.LENGTH_LONG).show()
                 }
                 ResultadoFavorito.ERROR -> {
@@ -107,13 +108,18 @@ class DetalleApunteActivity : AppCompatActivity() {
         }
     }
 
-    private fun marcarComoGuardado(texto: String) {
+    private fun marcarComoGuardado(@StringRes texto: Int) {
         btnFavorito.isEnabled = false
-        btnFavorito.text = texto
+        btnFavorito.setText(texto)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("guardado", guardado)
         super.onSaveInstanceState(outState)
+    }
+
+    companion object {
+        // Clave con la que ApuntesActivity envía a esta pantalla la respuesta de la IA.
+        const val EXTRA_DATOS = "DATOS_API"
     }
 }

@@ -8,18 +8,21 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.ep3.modelo.Favorito
 
+// Lista de favoritos. ListAdapter compara la lista nueva con la anterior y solo actualiza las
+// tarjetas que cambiaron, por ejemplo la que se acaba de eliminar.
 class FavoritoAdapter(
-    private var lista: List<Favorito>,
     private val onEliminarClick: (Favorito) -> Unit
-) : RecyclerView.Adapter<FavoritoAdapter.FavoritoViewHolder>() {
+) : ListAdapter<Favorito, FavoritoAdapter.FavoritoViewHolder>(COMPARADOR) {
 
-    private var modoOscuro: Boolean = false
+    private var modoOscuro = false
 
     class FavoritoViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val root: LinearLayout = view.findViewById(R.id.rootLayout) ?: view as LinearLayout
+        val root: LinearLayout = view.findViewById(R.id.rootLayout)
         val tvTipo: TextView = view.findViewById(R.id.tvItemTipo)
         val tvContenido: TextView = view.findViewById(R.id.tvItemContenido)
         val btnEliminar: ImageButton = view.findViewById(R.id.btnEliminar)
@@ -31,10 +34,10 @@ class FavoritoAdapter(
     }
 
     override fun onBindViewHolder(holder: FavoritoViewHolder, position: Int) {
-        val favorito = lista[position]
+        val favorito = getItem(position)
         holder.tvTipo.text = favorito.tipo
         holder.tvContenido.text = favorito.contenido
-        
+
         val context = holder.itemView.context
         if (modoOscuro) {
             holder.root.setBackgroundColor(Color.DKGRAY)
@@ -47,23 +50,26 @@ class FavoritoAdapter(
             holder.tvContenido.setTextColor(ContextCompat.getColor(context, R.color.texto))
             holder.btnEliminar.clearColorFilter()
         }
-        
+
         holder.btnEliminar.setOnClickListener {
             onEliminarClick(favorito)
         }
     }
 
-    override fun getItemCount(): Int = lista.size
-    
-    fun actualizarDatos(nuevaLista: List<Favorito>) {
-        lista = nuevaLista
-        notifyDataSetChanged()
-    }
-    
+    // Solo cambian los colores: se vuelven a dibujar las tarjetas sin recargar la lista.
     fun setModoOscuro(oscuro: Boolean) {
         if (modoOscuro != oscuro) {
             modoOscuro = oscuro
-            notifyDataSetChanged()
+            notifyItemRangeChanged(0, itemCount)
+        }
+    }
+
+    companion object {
+        // Dos favoritos son el mismo si tienen el mismo id; si además coinciden todos sus datos, su
+        // tarjeta no se vuelve a dibujar.
+        private val COMPARADOR = object : DiffUtil.ItemCallback<Favorito>() {
+            override fun areItemsTheSame(oldItem: Favorito, newItem: Favorito) = oldItem.id == newItem.id
+            override fun areContentsTheSame(oldItem: Favorito, newItem: Favorito) = oldItem == newItem
         }
     }
 }

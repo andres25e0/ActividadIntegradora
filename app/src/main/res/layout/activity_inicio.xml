@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -14,7 +13,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
         android:gravity="center"
-        android:text="Cada página que lees\nte acerca a tu meta"
+        android:text="@string/inicio_frase"
         android:textColor="@color/texto"
         android:textSize="18sp" />
 
@@ -22,7 +21,7 @@
         android:id="@+id/txtSaludo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="¡Hola!"
+        android:text="@string/inicio_hola"
         android:textColor="@color/morado"
         android:textSize="32sp"
         android:textStyle="bold" />
@@ -31,7 +30,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
-        android:text="¿Qué quieres estudiar hoy?"
+        android:text="@string/inicio_pregunta"
         android:textColor="@color/texto"
         android:textSize="18sp" />
 
@@ -41,7 +40,7 @@
         android:layout_marginTop="8dp"
         android:background="@color/azul"
         android:padding="12dp"
-        android:text="Matemáticas"
+        android:text="@string/materia_matematicas"
         android:textColor="@color/white"
         android:textSize="18sp" />
 
@@ -51,7 +50,7 @@
         android:layout_marginTop="8dp"
         android:background="@color/rojo"
         android:padding="12dp"
-        android:text="Física"
+        android:text="@string/materia_fisica"
         android:textColor="@color/white"
         android:textSize="18sp" />
 
@@ -61,7 +60,7 @@
         android:layout_marginTop="8dp"
         android:background="@color/verde"
         android:padding="12dp"
-        android:text="Ciencias"
+        android:text="@string/materia_ciencias"
         android:textColor="@color/white"
         android:textSize="18sp" />
 
@@ -71,7 +70,7 @@
         android:layout_marginTop="8dp"
         android:background="@color/naranja"
         android:padding="12dp"
-        android:text="Inglés"
+        android:text="@string/materia_ingles"
         android:textColor="@color/white"
         android:textSize="18sp" />
 
@@ -81,7 +80,7 @@
         android:layout_marginTop="8dp"
         android:background="@color/rosa"
         android:padding="12dp"
-        android:text="Química"
+        android:text="@string/materia_quimica"
         android:textColor="@color/white"
         android:textSize="18sp" />
 
@@ -90,7 +89,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:text="Asistente IA (Generar Resumen)"
+        android:text="@string/inicio_asistente"
         android:textColor="@color/texto"
         app:backgroundTint="@color/morado"
         app:cornerRadius="4dp" />
@@ -100,7 +99,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Ver Mis Apuntes Guardados"
+        android:text="@string/inicio_favoritos"
         android:textColor="@color/texto"
         app:backgroundTint="@color/rosa"
         app:cornerRadius="4dp" />
@@ -110,7 +109,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:text="Cerrar sesión"
+        android:text="@string/inicio_cerrar_sesion"
         android:textColor="@color/texto"
         app:backgroundTint="@color/amarillo"
         app:cornerRadius="4dp" />

@@ -1,3 +1,57 @@
 <resources>
     <string name="app_name">TuStudio</string>
+
+    <!-- Inicio de sesión y registro -->
+    <string name="login_titulo">TuStudio :)</string>
+    <string name="login_subtitulo">Inicia sesión</string>
+    <string name="hint_usuario">Nombre de usuario</string>
+    <string name="hint_contrasena">Contraseña</string>
+    <string name="login_iniciar">Iniciar</string>
+    <string name="login_google">Iniciar sesión con Google</string>
+    <string name="login_github">Iniciar sesión con GitHub</string>
+    <string name="login_crear_cuenta">¿No tienes cuenta? Crea una aquí</string>
+    <string name="registro_titulo">Crea tu cuenta</string>
+    <string name="hint_nivel">Nivel académico</string>
+    <string name="hint_correo">Correo electrónico</string>
+    <string name="registro_crear">Crear</string>
+
+    <!-- Pantalla de inicio -->
+    <string name="inicio_frase">Cada página que lees\nte acerca a tu meta</string>
+    <string name="inicio_hola">¡Hola!</string>
+    <string name="inicio_saludo">¡Hola, %1$s!</string>
+    <string name="inicio_pregunta">¿Qué quieres estudiar hoy?</string>
+    <string name="materia_matematicas">Matemáticas</string>
+    <string name="materia_fisica">Física</string>
+    <string name="materia_ciencias">Ciencias</string>
+    <string name="materia_ingles">Inglés</string>
+    <string name="materia_quimica">Química</string>
+    <string name="inicio_asistente">Asistente IA (Generar Resumen)</string>
+    <string name="inicio_favoritos">Ver Mis Apuntes Guardados</string>
+    <string name="inicio_cerrar_sesion">Cerrar sesión</string>
+
+    <!-- Asistente IA -->
+    <string name="apuntes_titulo">Asistente IA</string>
+    <string name="apuntes_hint">Escribe o pega aquí el tema o apunte…</string>
+    <string name="apuntes_resumen">Consulta 1: Generar Resumen</string>
+    <string name="apuntes_preguntas">Consulta 2: Generar Preguntas</string>
+    <string name="apuntes_conceptos">Consulta 3: Conceptos Clave</string>
+
+    <!-- Detalle del resultado -->
+    <string name="detalle_titulo">Detalle del Resultado</string>
+    <string name="detalle_tipo">Tipo de consulta:</string>
+    <string name="detalle_cargando">Cargando resultado…</string>
+    <string name="detalle_sin_respuesta">No hay una respuesta válida para mostrar.</string>
+    <string name="detalle_guardar">Guardar en Favoritos</string>
+    <string name="detalle_guardado">¡Guardado!</string>
+    <string name="detalle_ya_guardado">Ya está en favoritos</string>
+
+    <!-- Favoritos -->
+    <string name="favoritos_titulo">Mis Favoritos</string>
+    <string name="favoritos_leyendo_sensor">Leyendo el sensor de luz…</string>
+    <string name="favoritos_sin_sensor">Este dispositivo no tiene sensor de luz: se mantiene el modo claro.</string>
+    <string name="favoritos_luz">Luz ambiental: %1$d lx · modo %2$s</string>
+    <string name="modo_oscuro">oscuro</string>
+    <string name="modo_claro">claro</string>
+    <string name="favoritos_vacio">Aún no tienes apuntes guardados.\nGenera una consulta con el Asistente IA y guárdala aquí.</string>
+    <string name="favorito_eliminar">Eliminar favorito</string>
 </resources>

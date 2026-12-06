@@ -1,23 +1,22 @@
 package com.example.ep3.network
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
+import com.example.ep3.modelo.OpenAIError
+import com.example.ep3.modelo.OpenAIResponse
+import com.example.ep3.modelo.SolicitudIA
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.google.gson.stream.MalformedJsonException
-import com.example.ep3.modelo.OpenAIResponse
-import com.example.ep3.modelo.OpenAIError
-import com.example.ep3.modelo.SolicitudIA
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import java.util.concurrent.TimeUnit
 import java.io.EOFException
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
-import kotlin.coroutines.coroutineContext
+import java.util.concurrent.TimeUnit
 
 sealed interface ResultadoIA {
     data class Exito(val texto: String, val responseId: String) : ResultadoIA

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -13,7 +12,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="24dp"
-        android:text="Crea tu cuenta"
+        android:text="@string/registro_titulo"
         android:textColor="@color/morado"
         android:textSize="32sp"
         android:textStyle="bold" />
@@ -22,28 +21,32 @@
         android:id="@+id/etUsuario"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Nombre de usuario"
+        android:autofillHints="newUsername"
+        android:hint="@string/hint_usuario"
         android:inputType="text" />
 
     <EditText
         android:id="@+id/etContrasena"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Contraseña"
+        android:autofillHints="newPassword"
+        android:hint="@string/hint_contrasena"
         android:inputType="textPassword" />
 
     <EditText
         android:id="@+id/etNivel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Nivel académico"
+        android:hint="@string/hint_nivel"
+        android:importantForAutofill="no"
         android:inputType="text" />
 
     <EditText
         android:id="@+id/etCorreo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Correo electrónico"
+        android:autofillHints="emailAddress"
+        android:hint="@string/hint_correo"
         android:inputType="textEmailAddress" />
 
     <Button
@@ -51,7 +54,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:text="Crear"
+        android:text="@string/registro_crear"
         android:textColor="@color/texto"
         app:backgroundTint="@color/amarillo"
         app:cornerRadius="4dp" />

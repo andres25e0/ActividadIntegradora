@@ -100,32 +100,28 @@ class BaseDatos(context: Context, nombre: String = "tustudio.db") : SQLiteOpenHe
         return if (resultado != -1L) ResultadoFavorito.GUARDADO else ResultadoFavorito.ERROR
     }
 
+    // Los cursores se cierran con use { } aunque la consulta falle a la mitad.
     fun existeFavorito(cuenta: Cuenta, tipo: String, contenido: String): Boolean {
-        val cursor = readableDatabase.rawQuery(
+        return readableDatabase.rawQuery(
             "SELECT id FROM favoritos WHERE usuario = ? AND proveedor = ? AND tipo = ? AND contenido = ? LIMIT 1",
             arrayOf(cuenta.id, cuenta.proveedor, tipo, contenido)
-        )
-        val existe = cursor.count > 0
-        cursor.close()
-        return existe
+        ).use { cursor -> cursor.count > 0 }
     }
 
-    // Solo devuelve los favoritos que guardó la cuenta indicada.
+    // Solo devuelve los favoritos que guardó la cuenta indicada, del más reciente al más antiguo.
     fun obtenerFavoritos(cuenta: Cuenta): List<Favorito> {
         val lista = mutableListOf<Favorito>()
-        val cursor = readableDatabase.rawQuery(
+        readableDatabase.rawQuery(
             "SELECT id, tipo, contenido FROM favoritos WHERE usuario = ? AND proveedor = ? ORDER BY id DESC",
             arrayOf(cuenta.id, cuenta.proveedor)
-        )
-        if (cursor.moveToFirst()) {
-            do {
-                val id = cursor.getInt(cursor.getColumnIndexOrThrow("id"))
-                val tipo = cursor.getString(cursor.getColumnIndexOrThrow("tipo"))
-                val contenido = cursor.getString(cursor.getColumnIndexOrThrow("contenido"))
-                lista.add(Favorito(id, tipo, contenido))
-            } while (cursor.moveToNext())
+        ).use { cursor ->
+            val columnaId = cursor.getColumnIndexOrThrow("id")
+            val columnaTipo = cursor.getColumnIndexOrThrow("tipo")
+            val columnaContenido = cursor.getColumnIndexOrThrow("contenido")
+            while (cursor.moveToNext()) {
+                lista.add(Favorito(cursor.getInt(columnaId), cursor.getString(columnaTipo), cursor.getString(columnaContenido)))
+            }
         }
-        cursor.close()
         return lista
     }
 

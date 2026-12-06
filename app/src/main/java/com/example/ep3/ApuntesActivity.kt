@@ -7,13 +7,14 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.ep3.modelo.RespuestaIA
 import com.example.ep3.network.OpenAIAPI
-import kotlinx.coroutines.launch
 import com.example.ep3.network.ResultadoIA
-import androidx.appcompat.app.AlertDialog
+import kotlinx.coroutines.launch
+
 class ApuntesActivity : AppCompatActivity() {
 
     private lateinit var etApunte: EditText
@@ -21,7 +22,7 @@ class ApuntesActivity : AppCompatActivity() {
     private lateinit var btnPreguntas: Button
     private lateinit var btnConceptos: Button
     private lateinit var progressBar: ProgressBar
-    
+
     private lateinit var api: OpenAIAPI
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,6 +38,7 @@ class ApuntesActivity : AppCompatActivity() {
         btnPreguntas = findViewById(R.id.btnPreguntas)
         btnConceptos = findViewById(R.id.btnConceptos)
         progressBar = findViewById(R.id.progressBar)
+
         btnResumen.setOnClickListener {
             ejecutarConsulta("Genera un resumen corto del siguiente tema:")
         }
@@ -56,7 +58,7 @@ class ApuntesActivity : AppCompatActivity() {
         }
 
         val promptCompleto = "$tipoPrompt\n\n$textoOriginal"
-        
+
         mostrarCargando(true)
         lifecycleScope.launch {
             try {
@@ -67,7 +69,9 @@ class ApuntesActivity : AppCompatActivity() {
                     is ResultadoIA.Error -> if (!isFinishing && !isDestroyed) {
                         AlertDialog.Builder(this@ApuntesActivity)
                             .setTitle("No se pudo generar la respuesta")
-                            .setMessage(resultado.mensaje).setPositiveButton("Aceptar", null).show()
+                            .setMessage(resultado.mensaje)
+                            .setPositiveButton("Aceptar", null)
+                            .show()
                     }
                 }
             } finally {
@@ -82,6 +86,7 @@ class ApuntesActivity : AppCompatActivity() {
         btnPreguntas.isEnabled = !mostrar
         btnConceptos.isEnabled = !mostrar
     }
+
     private fun abrirDetalles(tipo: String, original: String, resultado: String) {
         val respuestaObjeto = RespuestaIA(
             tipoConsulta = tipo,
@@ -90,8 +95,7 @@ class ApuntesActivity : AppCompatActivity() {
         )
 
         val intent = Intent(this, DetalleApunteActivity::class.java)
-        intent.putExtra("DATOS_API", respuestaObjeto)
+        intent.putExtra(DetalleApunteActivity.EXTRA_DATOS, respuestaObjeto)
         startActivity(intent)
     }
 }
-

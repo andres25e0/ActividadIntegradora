@@ -8,51 +8,51 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Asistente IA"
-        android:textSize="22sp"
-        android:textStyle="bold"
         android:layout_gravity="center"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="16dp"
+        android:text="@string/apuntes_titulo"
+        android:textSize="22sp"
+        android:textStyle="bold" />
 
     <EditText
         android:id="@+id/etApunte"
         android:layout_width="match_parent"
         android:layout_height="150dp"
-        android:hint="Escribe o pega aquí el tema o apunte..."
+        android:background="@android:drawable/editbox_background_normal"
         android:gravity="top|start"
+        android:hint="@string/apuntes_hint"
+        android:importantForAutofill="no"
         android:inputType="textMultiLine"
         android:maxLength="12000"
-        android:background="@android:drawable/editbox_background_normal"
-        android:padding="8dp"/>
+        android:padding="8dp" />
 
-    
     <Button
         android:id="@+id/btnResumen"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Consulta 1: Generar Resumen"
-        android:layout_marginTop="16dp"/>
+        android:layout_marginTop="16dp"
+        android:text="@string/apuntes_resumen" />
 
     <Button
         android:id="@+id/btnPreguntas"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Consulta 2: Generar Preguntas"
-        android:layout_marginTop="8dp"/>
+        android:layout_marginTop="8dp"
+        android:text="@string/apuntes_preguntas" />
 
     <Button
         android:id="@+id/btnConceptos"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Consulta 3: Conceptos Clave"
-        android:layout_marginTop="8dp"/>
+        android:layout_marginTop="8dp"
+        android:text="@string/apuntes_conceptos" />
 
     <ProgressBar
         android:id="@+id/progressBar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:visibility="gone"
-        android:layout_marginTop="16dp"/>
+        android:layout_marginTop="16dp"
+        android:visibility="gone" />
 
 </LinearLayout>

@@ -1,6 +1,7 @@
 package com.example.ep3
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import android.graphics.Color
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -50,14 +51,14 @@ class FavoritosActivity : AppCompatActivity(), SensorEventListener {
         tvVacio = findViewById(R.id.tvVacio)
         rvFavoritos.layoutManager = LinearLayoutManager(this)
 
-        adapter = FavoritoAdapter(emptyList()) { favorito -> confirmarEliminacion(favorito) }
+        adapter = FavoritoAdapter { favorito -> confirmarEliminacion(favorito) }
         rvFavoritos.adapter = adapter
 
         // El sensor de luz solo se usa en esta pantalla. Algunos dispositivos no lo tienen.
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         sensorLuz = sensorManager?.getDefaultSensor(Sensor.TYPE_LIGHT)
         if (sensorLuz == null) {
-            tvSensor.text = "Este dispositivo no tiene sensor de luz: se mantiene el modo claro."
+            tvSensor.setText(R.string.favoritos_sin_sensor)
         }
 
         modoOscuro = savedInstanceState?.getBoolean("modo_oscuro") ?: false
@@ -87,7 +88,8 @@ class FavoritosActivity : AppCompatActivity(), SensorEventListener {
             lux > UMBRAL_CLARO -> false
             else -> modoOscuro
         }
-        tvSensor.text = "Luz ambiental: ${lux.toInt()} lx · modo ${if (nuevoModo) "oscuro" else "claro"}"
+        val modo = getString(if (nuevoModo) R.string.modo_oscuro else R.string.modo_claro)
+        tvSensor.text = getString(R.string.favoritos_luz, lux.toInt(), modo)
         if (nuevoModo != modoOscuro) {
             modoOscuro = nuevoModo
             aplicarModo(modoOscuro)
@@ -122,9 +124,9 @@ class FavoritosActivity : AppCompatActivity(), SensorEventListener {
                 val favoritos = withContext(Dispatchers.IO) {
                     BaseDatos(applicationContext).use { it.obtenerFavoritos(cuenta) }
                 }
-                adapter.actualizarDatos(favoritos)
+                adapter.submitList(favoritos)
                 tvVacio.visibility = if (favoritos.isEmpty()) View.VISIBLE else View.GONE
-            } catch (_: Exception) {
+            } catch (_: SQLiteException) {
                 Toast.makeText(this@FavoritosActivity, "Error al cargar favoritos", Toast.LENGTH_SHORT).show()
             }
         }
@@ -153,7 +155,7 @@ class FavoritosActivity : AppCompatActivity(), SensorEventListener {
                 } else {
                     Toast.makeText(this@FavoritosActivity, "Error al eliminar favorito", Toast.LENGTH_SHORT).show()
                 }
-            } catch (_: Exception) {
+            } catch (_: SQLiteException) {
                 Toast.makeText(this@FavoritosActivity, "Error al eliminar favorito", Toast.LENGTH_SHORT).show()
             }
         }
