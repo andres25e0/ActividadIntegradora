@@ -3,6 +3,7 @@ package com.example.ep3
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import com.example.ep3.modelo.Cuenta
 import com.google.firebase.auth.FirebaseAuth
 
 // Guarda la sesión iniciada (local con SQLite, Google o GitHub) para mantenerla al reabrir la app.
@@ -35,18 +36,30 @@ object Sesion {
         return usuario
     }
 
+    // Devuelve la cuenta con la sesión iniciada o null si no hay una sesión válida.
+    fun cuentaActiva(context: Context): Cuenta? {
+        val usuario = usuarioActivo(context) ?: return null
+        val proveedor = context.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE)
+            .getString(CLAVE_PROVEEDOR, LOCAL) ?: LOCAL
+        if (proveedor == LOCAL) return Cuenta(usuario, LOCAL)
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return null
+        return Cuenta(uid, proveedor)
+    }
+
     fun cerrar(context: Context) {
         context.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE).edit().clear().apply()
         FirebaseAuth.getInstance().signOut()
     }
 
-    // Protege una pantalla: si no hay sesión, regresa al inicio de sesión y cierra la pantalla.
-    fun exigir(activity: Activity): Boolean {
-        if (usuarioActivo(activity) != null) return true
+    // Protege una pantalla: devuelve la cuenta con la sesión iniciada. Si no hay sesión, regresa al
+    // inicio de sesión, cierra la pantalla y devuelve null.
+    fun exigir(activity: Activity): Cuenta? {
+        val cuenta = cuentaActiva(activity)
+        if (cuenta != null) return cuenta
         val intent = Intent(activity, MainActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         activity.startActivity(intent)
         activity.finish()
-        return false
+        return null
     }
 }

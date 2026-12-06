@@ -17,6 +17,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.ep3.modelo.Cuenta
 import com.example.ep3.modelo.Favorito
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -24,6 +25,7 @@ import kotlinx.coroutines.withContext
 
 class FavoritosActivity : AppCompatActivity(), SensorEventListener {
 
+    private lateinit var cuenta: Cuenta
     private lateinit var rvFavoritos: RecyclerView
     private lateinit var rootView: View
     private lateinit var tvTitulo: TextView
@@ -36,7 +38,8 @@ class FavoritosActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!Sesion.exigir(this)) return
+        // Solo se muestran los favoritos que guardó la cuenta con la sesión iniciada.
+        cuenta = Sesion.exigir(this) ?: return
         setContentView(R.layout.activity_favoritos)
         respetarBarrasDelSistema()
 
@@ -117,7 +120,7 @@ class FavoritosActivity : AppCompatActivity(), SensorEventListener {
         lifecycleScope.launch {
             try {
                 val favoritos = withContext(Dispatchers.IO) {
-                    BaseDatos(applicationContext).use { it.obtenerFavoritos() }
+                    BaseDatos(applicationContext).use { it.obtenerFavoritos(cuenta) }
                 }
                 adapter.actualizarDatos(favoritos)
                 tvVacio.visibility = if (favoritos.isEmpty()) View.VISIBLE else View.GONE
@@ -142,7 +145,7 @@ class FavoritosActivity : AppCompatActivity(), SensorEventListener {
         lifecycleScope.launch {
             try {
                 val eliminado = withContext(Dispatchers.IO) {
-                    BaseDatos(applicationContext).use { it.eliminarFavorito(id) }
+                    BaseDatos(applicationContext).use { it.eliminarFavorito(cuenta, id) }
                 }
                 if (eliminado) {
                     Toast.makeText(this@FavoritosActivity, "Favorito eliminado", Toast.LENGTH_SHORT).show()

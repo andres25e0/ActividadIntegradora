@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
+import com.example.ep3.modelo.Cuenta
 import com.example.ep3.modelo.RespuestaIA
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -18,6 +19,7 @@ import kotlinx.coroutines.withContext
 
 class DetalleApunteActivity : AppCompatActivity() {
     private var guardado = false
+    private lateinit var cuenta: Cuenta
     private lateinit var datos: RespuestaIA
     private lateinit var btnFavorito: Button
 
@@ -28,7 +30,7 @@ class DetalleApunteActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!Sesion.exigir(this)) return
+        cuenta = Sesion.exigir(this) ?: return
         setContentView(R.layout.activity_detalle)
         respetarBarrasDelSistema()
 
@@ -59,12 +61,12 @@ class DetalleApunteActivity : AppCompatActivity() {
 
     private fun contenido() = "Tema: ${datos.textoOriginal}\n\n${datos.resultadoGenerado}"
 
-    // Evita guardar dos veces el mismo resultado, incluso si se vuelve a abrir esta pantalla.
+    // Evita que la misma cuenta guarde dos veces el mismo resultado, incluso si se vuelve a abrir esta pantalla.
     private fun comprobarSiYaExiste() {
         lifecycleScope.launch {
             val existe = withContext(Dispatchers.IO) {
                 try {
-                    BaseDatos(applicationContext).use { it.existeFavorito(datos.tipoConsulta, contenido()) }
+                    BaseDatos(applicationContext).use { it.existeFavorito(cuenta, datos.tipoConsulta, contenido()) }
                 } catch (_: SQLiteException) { false }
             }
             if (existe) {
@@ -80,7 +82,7 @@ class DetalleApunteActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val resultado = withContext(Dispatchers.IO) {
                 try {
-                    BaseDatos(applicationContext).use { it.guardarFavorito(datos.tipoConsulta, contenido()) }
+                    BaseDatos(applicationContext).use { it.guardarFavorito(cuenta, datos.tipoConsulta, contenido()) }
                 } catch (_: SQLiteException) { ResultadoFavorito.ERROR }
             }
             if (isDestroyed || isFinishing) return@launch

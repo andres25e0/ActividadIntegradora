@@ -26,7 +26,7 @@ class ApuntesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!Sesion.exigir(this)) return
+        Sesion.exigir(this) ?: return
         setContentView(R.layout.activity_apuntes)
         respetarBarrasDelSistema()
         // Las consultas pasan por el intermediario; la clave de OpenAI no se incluye en el APK.

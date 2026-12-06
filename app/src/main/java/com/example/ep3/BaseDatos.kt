@@ -4,11 +4,12 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.example.ep3.modelo.Cuenta
 import com.example.ep3.modelo.Favorito
 
 enum class ResultadoFavorito { GUARDADO, DUPLICADO, ERROR }
 
-class BaseDatos(context: Context, nombre: String = "tustudio.db") : SQLiteOpenHelper(context, nombre, null, 4) {
+class BaseDatos(context: Context, nombre: String = "tustudio.db") : SQLiteOpenHelper(context, nombre, null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE usuarios (" +
@@ -18,26 +19,18 @@ class BaseDatos(context: Context, nombre: String = "tustudio.db") : SQLiteOpenHe
                 "nivel TEXT, " +
                 "correo TEXT)"
         )
-        db.execSQL(
-            "CREATE TABLE favoritos (" +
-                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "tipo TEXT, " +
-                "contenido TEXT)"
-        )
-        crearIndiceFavoritos(db)
+        crearTablaFavoritos(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) {
-            db.execSQL("CREATE TABLE IF NOT EXISTS favoritos (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, contenido TEXT)")
-        }
-        if (oldVersion < 3) {
-            // Conserva solo el primer registro de cada favorito repetido antes de crear el índice único.
-            db.execSQL("DELETE FROM favoritos WHERE id NOT IN (SELECT MIN(id) FROM favoritos GROUP BY tipo, contenido)")
-            crearIndiceFavoritos(db)
-        }
         if (oldVersion < 4) {
             cifrarContrasenasAnteriores(db)
+        }
+        if (oldVersion < 5) {
+            // Hasta la versión 4 los favoritos no guardaban qué cuenta los creó y ninguna cuenta podría
+            // verlos: la tabla se crea de nuevo, vacía, ya con la cuenta de cada favorito.
+            db.execSQL("DROP TABLE IF EXISTS favoritos")
+            crearTablaFavoritos(db)
         }
     }
 
@@ -59,9 +52,18 @@ class BaseDatos(context: Context, nombre: String = "tustudio.db") : SQLiteOpenHe
         }
     }
 
-    // El índice único impide que el mismo resultado se guarde dos veces.
-    private fun crearIndiceFavoritos(db: SQLiteDatabase) {
-        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_favoritos_unico ON favoritos (tipo, contenido)")
+    // Cada favorito guarda la cuenta que lo creó (usuario y proveedor) para mostrarle solo los suyos.
+    private fun crearTablaFavoritos(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE favoritos (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "usuario TEXT NOT NULL, " +
+                "proveedor TEXT NOT NULL, " +
+                "tipo TEXT, " +
+                "contenido TEXT)"
+        )
+        // Una cuenta no puede guardar dos veces el mismo resultado, pero otra cuenta sí puede guardarlo.
+        db.execSQL("CREATE UNIQUE INDEX idx_favoritos_unico ON favoritos (usuario, proveedor, tipo, contenido)")
     }
 
     fun registrar(usuario: String, contrasena: String, nivel: String, correo: String): Boolean {
@@ -84,11 +86,13 @@ class BaseDatos(context: Context, nombre: String = "tustudio.db") : SQLiteOpenHe
         return guardada != null && Contrasenas.coincide(contrasena, guardada)
     }
 
-    fun guardarFavorito(tipo: String, contenido: String): ResultadoFavorito {
+    fun guardarFavorito(cuenta: Cuenta, tipo: String, contenido: String): ResultadoFavorito {
         if (tipo.isBlank() || contenido.isBlank()) return ResultadoFavorito.ERROR
-        if (existeFavorito(tipo, contenido)) return ResultadoFavorito.DUPLICADO
+        if (existeFavorito(cuenta, tipo, contenido)) return ResultadoFavorito.DUPLICADO
 
         val datos = ContentValues()
+        datos.put("usuario", cuenta.id)
+        datos.put("proveedor", cuenta.proveedor)
         datos.put("tipo", tipo)
         datos.put("contenido", contenido)
 
@@ -96,19 +100,23 @@ class BaseDatos(context: Context, nombre: String = "tustudio.db") : SQLiteOpenHe
         return if (resultado != -1L) ResultadoFavorito.GUARDADO else ResultadoFavorito.ERROR
     }
 
-    fun existeFavorito(tipo: String, contenido: String): Boolean {
+    fun existeFavorito(cuenta: Cuenta, tipo: String, contenido: String): Boolean {
         val cursor = readableDatabase.rawQuery(
-            "SELECT id FROM favoritos WHERE tipo = ? AND contenido = ? LIMIT 1",
-            arrayOf(tipo, contenido)
+            "SELECT id FROM favoritos WHERE usuario = ? AND proveedor = ? AND tipo = ? AND contenido = ? LIMIT 1",
+            arrayOf(cuenta.id, cuenta.proveedor, tipo, contenido)
         )
         val existe = cursor.count > 0
         cursor.close()
         return existe
     }
 
-    fun obtenerFavoritos(): List<Favorito> {
+    // Solo devuelve los favoritos que guardó la cuenta indicada.
+    fun obtenerFavoritos(cuenta: Cuenta): List<Favorito> {
         val lista = mutableListOf<Favorito>()
-        val cursor = readableDatabase.rawQuery("SELECT id, tipo, contenido FROM favoritos ORDER BY id DESC", null)
+        val cursor = readableDatabase.rawQuery(
+            "SELECT id, tipo, contenido FROM favoritos WHERE usuario = ? AND proveedor = ? ORDER BY id DESC",
+            arrayOf(cuenta.id, cuenta.proveedor)
+        )
         if (cursor.moveToFirst()) {
             do {
                 val id = cursor.getInt(cursor.getColumnIndexOrThrow("id"))
@@ -121,8 +129,13 @@ class BaseDatos(context: Context, nombre: String = "tustudio.db") : SQLiteOpenHe
         return lista
     }
 
-    fun eliminarFavorito(id: Int): Boolean {
-        val resultado = writableDatabase.delete("favoritos", "id = ?", arrayOf(id.toString()))
+    // También se comprueba la cuenta, para que nadie pueda borrar los favoritos de otra.
+    fun eliminarFavorito(cuenta: Cuenta, id: Int): Boolean {
+        val resultado = writableDatabase.delete(
+            "favoritos",
+            "id = ? AND usuario = ? AND proveedor = ?",
+            arrayOf(id.toString(), cuenta.id, cuenta.proveedor)
+        )
         return resultado > 0
     }
 }

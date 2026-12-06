@@ -16,7 +16,7 @@ class InicioActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!Sesion.exigir(this)) return
+        Sesion.exigir(this) ?: return
         setContentView(R.layout.activity_inicio)
         respetarBarrasDelSistema()
 
